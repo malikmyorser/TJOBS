@@ -1,0 +1,354 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Search,
+  Filter,
+  Briefcase, 
+  MessageSquare,
+  User,
+  Bell,
+  ChevronRight,
+  CheckCircle2,
+  Save,
+  FileText,
+  Plus,
+  X,
+  Settings,
+  Zap,
+  BriefcaseBusiness,
+  Check,
+  MapPin,
+  Clock,
+  DollarSign,
+  ArrowLeft
+} from 'lucide-react';
+
+// Данные о профессиях (сохранены из предыдущей версии)
+const JOB_CATEGORIES = [
+  {
+    id: 'it',
+    title: 'IT, Технологии и Дизайн',
+    jobs: ['Frontend разработчик', 'Backend разработчик', 'Fullstack разработчик', 'iOS/Android разработчик', 'Аналитик данных', 'UX/UI дизайнер', 'QA-инженер']
+  },
+  {
+    id: 'marketing',
+    title: 'Маркетинг, Реклама и PR',
+    jobs: ['Копирайтер', 'SMM-менеджер', 'Таргетолог', 'SEO-специалист', 'Маркетолог']
+  },
+  {
+    id: 'edu',
+    title: 'Образование и Консалтинг',
+    jobs: ['Репетитор', 'Психолог', 'Бизнес-тренер', 'Переводчик']
+  }
+];
+
+// Демо-данные вакансий
+const MOCK_VACANCIES = [
+  { id: 1, title: 'Middle Frontend Developer', company: 'ТехноЛаб', city: 'Душанбе', salary: '120,000 - 150,000 руб.', tags: ['React', 'TypeScript'], description: 'Ищем крутого разработчика для создания финтех-платформы. Опыт от 3 лет.' },
+  { id: 2, title: 'UX/UI Designer', company: 'Креатив Агентство', city: 'Удаленно', salary: '90,000 - 110,000 руб.', tags: ['Figma', 'UX Research'], description: 'Нужно проектировать сложные интерфейсы для мобильных приложений.' },
+  { id: 3, title: 'Backend Node.js Engineer', company: 'CloudSystems', city: 'Москва', salary: '200,000 руб.', tags: ['Node.js', 'PostgreSQL'], description: 'Разработка высоконагруженных сервисов на микросервисной архитектуре.' },
+  { id: 4, title: 'SMM-менеджер', company: 'BrandMaker', city: 'Душанбе', salary: '45,000 руб.', tags: ['Instagram', 'Content'], description: 'Ведение соцсетей крупного бренда электроники.' }
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('jobs'); // Главное окно теперь вакансии
+  const [isSaving, setIsSaving] = useState(false);
+  const [showJobPicker, setShowJobPicker] = useState(false);
+  const [selectedVacancy, setSelectedVacancy] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Список откликов пользователя
+  const [myApplications, setMyApplications] = useState([]);
+
+  // Профили пользователя
+  const [userProfiles, setUserProfiles] = useState([
+    {
+      id: 1,
+      role: "Middle Frontend Developer",
+      category: "IT, Технологии и Дизайн",
+      isActive: true,
+      salary: "120,000 руб.",
+      skills: ["React", "TypeScript", "Tailwind CSS"],
+      bio: "Опытный разработчик. Хочу продолжать расти в вебе."
+    }
+  ]);
+
+  const activeProfile = useMemo(() => userProfiles.find(p => p.isActive), [userProfiles]);
+
+  const switchProfile = (id) => {
+    setUserProfiles(userProfiles.map(p => ({ ...p, isActive: p.id === id })));
+  };
+
+  const addNewProfile = (jobName, catName) => {
+    const newId = Date.now();
+    const newProf = {
+      id: newId,
+      role: jobName,
+      category: catName,
+      isActive: true,
+      salary: "Не указано",
+      skills: [],
+      bio: "Новое направление."
+    };
+    setUserProfiles(userProfiles.map(p => ({ ...p, isActive: false })).concat(newProf));
+    setShowJobPicker(false);
+  };
+
+  const handleApply = (vacancy) => {
+    if (!myApplications.find(a => a.id === vacancy.id)) {
+      setMyApplications([...myApplications, { ...vacancy, appliedDate: 'Сегодня', status: 'Отправлено' }]);
+    }
+    setSelectedVacancy(null);
+    setActiveTab('applications');
+  };
+
+  const navItems = [
+    { id: 'jobs', label: 'Вакансии', icon: Search },
+    { id: 'applications', label: 'Отклики', icon: Briefcase },
+    { id: 'chat', label: 'Чат', icon: MessageSquare },
+    { id: 'roles', label: 'Роли', icon: BriefcaseBusiness },
+    { id: 'profile', label: 'Профиль', icon: User },
+  ];
+
+  // Рендер основной ленты вакансий
+  const renderJobsFeed = () => (
+    <div className="animate-in fade-in duration-300">
+      <div className="sticky top-0 z-20 bg-[#0b0c10]/90 backdrop-blur-md p-4 border-b border-white/5 space-y-3">
+        <h1 className="text-xl font-black text-white uppercase tracking-tight">Поиск работы</h1>
+        <div className="flex space-x-2">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+            <input 
+              type="text"
+              placeholder="Профессия, компания..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-[#1a1d23] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:ring-1 ring-blue-500 outline-none"
+            />
+          </div>
+          <button className="p-2.5 bg-[#1a1d23] border border-white/10 rounded-xl text-gray-400">
+            <Filter size={18} />
+          </button>
+        </div>
+        <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar">
+          <span className="px-3 py-1 bg-blue-600/20 border border-blue-500/30 text-[10px] text-blue-400 font-bold rounded-full whitespace-nowrap uppercase tracking-tighter">
+            Для вас: {activeProfile.role}
+          </span>
+          <span className="px-3 py-1 bg-white/5 border border-white/10 text-[10px] text-gray-400 font-bold rounded-full whitespace-nowrap uppercase tracking-tighter">
+            Рядом со мной
+          </span>
+        </div>
+      </div>
+
+      <div className="p-4 space-y-4">
+        {MOCK_VACANCIES.map((job) => (
+          <div 
+            key={job.id} 
+            onClick={() => setSelectedVacancy(job)}
+            className="bg-[#0f1115] border border-white/5 rounded-2xl p-5 hover:border-blue-500/30 transition-all active:scale-95"
+          >
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-white font-bold text-base leading-tight">{job.title}</h3>
+                <p className="text-blue-500 font-bold text-[10px] uppercase mt-1">{job.company}</p>
+              </div>
+              <p className="text-white font-black text-xs">{job.salary}</p>
+            </div>
+            <div className="flex items-center space-x-4 mt-3 text-gray-500 text-[10px] font-medium">
+              <span className="flex items-center"><MapPin size={12} className="mr-1" /> {job.city}</span>
+              <span className="flex items-center"><Clock size={12} className="mr-1" /> 2ч назад</span>
+            </div>
+            <div className="flex flex-wrap gap-2 mt-4">
+              {job.tags.map(tag => (
+                <span key={tag} className="px-2 py-0.5 bg-[#1a1d23] text-gray-400 text-[9px] rounded uppercase font-bold">{tag}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Рендер детальной вакансии
+  const renderVacancyDetail = () => (
+    <div className="fixed inset-0 z-[60] bg-[#0b0c10] animate-in slide-in-from-right duration-300 flex flex-col">
+      <div className="p-4 border-b border-white/5 flex items-center">
+        <button onClick={() => setSelectedVacancy(null)} className="p-2 text-gray-400"><ArrowLeft /></button>
+        <span className="ml-2 font-black text-white uppercase text-xs tracking-widest">Вакансия</span>
+      </div>
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div>
+          <h2 className="text-2xl font-black text-white leading-tight">{selectedVacancy.title}</h2>
+          <p className="text-blue-500 font-bold uppercase mt-2">{selectedVacancy.company}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-[#1a1d23] p-4 rounded-2xl">
+            <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Зарплата</p>
+            <p className="text-white font-black text-sm">{selectedVacancy.salary}</p>
+          </div>
+          <div className="bg-[#1a1d23] p-4 rounded-2xl">
+            <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Опыт</p>
+            <p className="text-white font-black text-sm">3–6 лет</p>
+          </div>
+        </div>
+        <div className="space-y-4">
+          <h4 className="text-white font-bold text-sm uppercase tracking-tight">Описание</h4>
+          <p className="text-gray-400 text-sm leading-relaxed">{selectedVacancy.description}</p>
+        </div>
+      </div>
+      <div className="p-6 bg-[#0b0c10] border-t border-white/5">
+        <button 
+          onClick={() => handleApply(selectedVacancy)}
+          className="w-full py-4 bg-blue-600 text-white font-black text-sm uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20"
+        >
+          Откликнуться
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col h-screen bg-[#0b0c10] text-gray-200 font-sans overflow-hidden max-w-md mx-auto border-x border-white/5 shadow-2xl relative">
+      
+      {/* Контент */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar pb-24">
+        
+        {activeTab === 'jobs' && renderJobsFeed()}
+
+        {activeTab === 'applications' && (
+          <div className="animate-in fade-in duration-300">
+             <div className="sticky top-0 z-20 bg-[#0b0c10]/80 backdrop-blur-lg px-6 py-4 border-b border-white/5">
+                <h1 className="text-lg font-black text-white uppercase tracking-tight">Мои отклики</h1>
+             </div>
+             <div className="p-4 space-y-3">
+               {myApplications.length === 0 ? (
+                 <div className="py-20 text-center space-y-4">
+                    <div className="w-16 h-16 bg-[#1a1d23] rounded-3xl flex items-center justify-center text-gray-700 mx-auto">
+                      <Briefcase size={32} />
+                    </div>
+                    <p className="text-gray-500 text-sm">Вы еще никуда не откликнулись</p>
+                 </div>
+               ) : (
+                 myApplications.map((app, i) => (
+                   <div key={i} className="bg-[#0f1115] border border-white/5 rounded-2xl p-4 flex justify-between items-center">
+                     <div>
+                       <h4 className="text-white font-bold text-sm">{app.title}</h4>
+                       <p className="text-gray-500 text-[10px] uppercase font-bold">{app.company}</p>
+                       <span className="inline-block mt-2 px-2 py-0.5 bg-green-500/10 text-green-500 text-[8px] font-black uppercase rounded">
+                         {app.status}
+                       </span>
+                     </div>
+                     <span className="text-[9px] text-gray-600 font-bold uppercase">{app.appliedDate}</span>
+                   </div>
+                 ))
+               )}
+             </div>
+          </div>
+        )}
+
+        {activeTab === 'chat' && (
+          <div className="animate-in fade-in duration-300">
+             <div className="sticky top-0 z-20 bg-[#0b0c10]/80 backdrop-blur-lg px-6 py-4 border-b border-white/5">
+                <h1 className="text-lg font-black text-white uppercase tracking-tight">Сообщения</h1>
+             </div>
+             <div className="flex flex-col items-center justify-center py-40 text-gray-600">
+               <MessageSquare size={48} className="opacity-20 mb-4" />
+               <p className="text-sm font-bold uppercase tracking-widest opacity-40">Чаты появятся здесь</p>
+             </div>
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div className="animate-in fade-in duration-300">
+             <div className="sticky top-0 z-20 bg-[#0b0c10]/80 backdrop-blur-lg px-6 py-4 border-b border-white/5">
+                <h1 className="text-lg font-black text-white uppercase tracking-tight">Профиль</h1>
+             </div>
+             <div className="p-10 flex flex-col items-center">
+                <div className="w-20 h-20 bg-gray-800 rounded-full mb-4"></div>
+                <div className="w-32 h-4 bg-gray-800 rounded mb-2"></div>
+                <div className="w-24 h-3 bg-gray-800/50 rounded"></div>
+             </div>
+          </div>
+        )}
+
+        {activeTab === 'roles' && (
+          <div className="animate-in fade-in duration-300">
+             <div className="sticky top-0 z-20 bg-[#0b0c10]/80 backdrop-blur-lg px-6 py-4 border-b border-white/5 flex justify-between items-center">
+                <h1 className="text-lg font-black text-white uppercase tracking-tight">Мои Роли</h1>
+                <button onClick={() => setIsSaving(true)} className="text-blue-500"><Save size={20}/></button>
+             </div>
+             <div className="p-6 space-y-4">
+                {userProfiles.map(prof => (
+                  <div key={prof.id} onClick={() => switchProfile(prof.id)} className={`p-5 rounded-[28px] border transition-all ${prof.isActive ? 'bg-blue-600/10 border-blue-500/30' : 'bg-[#0f1115] border-white/5 opacity-50'}`}>
+                    <span className="text-[8px] font-black text-blue-500 uppercase">{prof.category}</span>
+                    <h4 className="text-white font-black text-sm uppercase mt-1">{prof.role}</h4>
+                  </div>
+                ))}
+                <button onClick={() => setShowJobPicker(true)} className="w-full py-5 border-2 border-dashed border-white/5 rounded-[28px] text-gray-600 text-[10px] font-black uppercase">+ Добавить профессию</button>
+             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Деталка вакансии */}
+      {selectedVacancy && renderVacancyDetail()}
+
+      {/* Выбор новой профессии */}
+      {showJobPicker && (
+        <div className="fixed inset-0 z-[70] bg-[#0b0c10] p-6 overflow-y-auto">
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-white font-black uppercase">Выбрать направление</h2>
+            <button onClick={() => setShowJobPicker(false)}><X /></button>
+          </div>
+          {JOB_CATEGORIES.map(cat => (
+            <div key={cat.id} className="mb-6">
+              <h3 className="text-blue-500 text-[10px] font-black uppercase mb-3">{cat.title}</h3>
+              <div className="space-y-2">
+                {cat.jobs.map(job => (
+                  <button key={job} onClick={() => addNewProfile(job, cat.title)} className="w-full text-left p-4 bg-[#1a1d23] rounded-xl text-xs font-bold hover:bg-blue-600/20 transition-all">
+                    {job}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Нижний Таб-бар */}
+      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#0f1115]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-3 pb-8 z-30">
+        <div className="flex justify-between items-center">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => { setActiveTab(item.id); setSelectedVacancy(null); }}
+                className={`flex flex-col items-center space-y-1.5 transition-all flex-1 py-1 ${
+                  isActive ? 'text-blue-500 scale-110' : 'text-gray-600'
+                }`}
+              >
+                <div className="relative">
+                  <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+                  {item.id === 'applications' && myApplications.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full border border-[#0f1115]"></span>
+                  )}
+                </div>
+                <span className={`text-[8px] font-black uppercase tracking-widest ${isActive ? 'opacity-100' : 'opacity-60'}`}>
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 0px; }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fade-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+      `}</style>
+    </div>
+  );
+}

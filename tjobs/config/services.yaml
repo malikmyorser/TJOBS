@@ -1,0 +1,39 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # Main Controllers (HomeController)
+    App\Controller\:
+        resource: '../src/Controller/'
+        tags: ['controller.service_arguments']
+
+    # Shared Infrastructure
+    App\Shared\:
+        resource: '../src/Shared/*'
+        exclude:
+            - '../src/Shared/Domain/**'
+
+    # Vacancy Module
+    App\Vacancy\:
+        resource: '../src/Vacancy/*'
+        exclude:
+            - '../src/Vacancy/Domain/**'
+            - '../src/Vacancy/Infrastructure/Controller/**'
+
+    # Vacancy Controllers
+    App\Vacancy\Infrastructure\Controller\:
+        resource: '../src/Vacancy/Infrastructure/Controller'
+        tags: ['controller.service_arguments']
+
+    # Vacancy Repository
+    App\Vacancy\Domain\Repository\VacancyRepositoryInterface:
+        class: App\Vacancy\Infrastructure\Persistence\Doctrine\VacancyRepository
+
+    # Search Module
+    App\Search\:
+        resource: '../src/Search/*'
+
+    # Messenger Handlers - автоконфигурация через интерфейсы
+    # Handlers автоматически определяются через MessageHandlerInterface
+    # или атрибут AsMessageHandler

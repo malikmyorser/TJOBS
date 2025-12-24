@@ -1,0 +1,20 @@
+framework:
+    messenger:
+        # Асинхронная обработка доменных событий
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: domain_events
+
+        routing:
+            # Доменные события обрабатываются асинхронно
+            'App\Shared\Infrastructure\Messenger\DomainEventMessage': async
+
+        # Обработчики событий
+        buses:
+            messenger.bus.default:
+                middleware:
+                    - validation
+                    - doctrine_ping_connection
+                    - doctrine_close_connection
